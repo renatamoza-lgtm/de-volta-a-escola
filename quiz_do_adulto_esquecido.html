@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>De Volta à Escola: O Quiz do Adulto Esquecido</title>
+    <!-- Tailwind CSS para estilização moderna e responsiva -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts para tipografia limpa e moderna -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Outfit:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome para ícones das disciplinas -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #020617 100%);
+            overflow-x: hidden;
+        }
+        .code-font {
+            font-family: 'Fira Code', monospace;
+        }
+        /* Efeito de perspectiva 3D para o flip do card */
+        .card-perspective {
+            perspective: 1500px;
+        }
+        .card-inner {
+            transition: transform 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+            transform-style: preserve-3d;
+        }
+        .card-flipped {
+            transform: rotateY(180deg);
+        }
+        .card-front, .card-back {
+            backface-visibility: hidden;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+        .card-back {
+            transform: rotateY(180deg);
+        }
+        /* Esconder barra de rolagem mas manter funcionalidade */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen text-slate-100 flex flex-col justify-between p-4 md:p-6 relative select-none">
+
+    <!-- Canvas interativo para partículas acadêmicas e explosões -->
+    <canvas id="mathCanvas" class="absolute top-0 left-0 w-full h-full pointer-events-none z-0"></canvas>
+
+    <!-- Header Principal -->
+    <header class="relative z-10 w-full max-w-5xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-4 py-4 border-b border-slate-800">
+        <div class="flex items-center gap-3">
+            <div class="bg-gradient-to-tr from-indigo-500 to-violet-500 p-2.5 rounded-2xl shadow-lg shadow-indigo-500/20">
+                <i class="fa-solid fa-graduation-cap text-white text-xl"></i>
+            </div>
+            <div>
+                <h1 class="text-2xl font-black tracking-tight bg-gradient-to-r from-indigo-400 via-sky-400 to-emerald-400 bg-clip-text text-transparent">De Volta à Escola</h1>
+                <p class="text-[10px] text-slate-400 tracking-widest uppercase font-bold">O Quiz das Matérias Esquecidas pelos Adultos</p>
+            </div>
+        </div>
+        
+        <div class="flex items-center gap-3">
+            <!-- Painel de Estatísticas -->
+            <div class="flex gap-2 text-xs">
+                <div class="bg-slate-900/80 border border-slate-800 px-3 py-2 rounded-xl text-center">
+                    <span class="block text-slate-400 text-[9px] uppercase font-bold">Acertos</span>
+                    <span id="scoreHits" class="text-emerald-400 font-extrabold text-sm">0</span>
+                </div>
+                <div class="bg-slate-900/80 border border-slate-800 px-3 py-2 rounded-xl text-center">
+                    <span class="block text-slate-400 text-[9px] uppercase font-bold">Erros</span>
+                    <span id="scoreMisses" class="text-rose-400 font-extrabold text-sm">0</span>
+                </div>
+                <div class="bg-slate-900/80 border border-slate-800 px-3 py-2 rounded-xl text-center">
+                    <span class="block text-slate-400 text-[9px] uppercase font-bold">Aproveitamento</span>
+                    <span id="scorePercent" class="text-sky-400 font-extrabold text-sm">0%</span>
+                </div>
+            </div>
+            
+            <button onclick="resetStats()" class="bg-slate-850 hover:bg-slate-800 p-2.5 rounded-xl border border-slate-700/50 text-slate-400 hover:text-white transition-all" title="Reiniciar Estatísticas">
+                <i class="fa-solid fa-rotate-left"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Conteúdo Principal de Jogo -->
+    <main class="relative z-10 w-full max-w-5xl mx-auto my-auto py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
+        <!-- Painel de Filtros (Esquerdo) -->
+        <div class="lg:col-span-4 w-full flex flex-col gap-4 bg-slate-900/50 border border-slate-800/80 backdrop-blur-md p-4 rounded-3xl">
+            <div>
+                <h2 class="text-sm font-bold text-slate-300 mb-3 flex items-center gap-2">
+                    <i class="fa-solid fa-sliders text-indigo-400"></i>
+                    Filtros de Estudo
+                </h2>
+                
+                <!-- Nível de Ensino -->
+                <div class="mb-4">
+                    <p class="text-[10px] text-slate-400 uppercase tracking-widest font-bold mb-2">Grau de Dificuldade / Ensino</p>
+                    <div class="flex flex-col gap-1 bg-slate-950/40 p-1.5 rounded-2xl border border-slate-800/60">
+                        <button onclick="setDifficulty('all')" id="diff-all" class="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold transition-all bg-gradient-to-r from-indigo-500 to-indigo-600 text-white shadow-md">
+                            <i class="fa-solid fa-layer-group mr-2"></i>Todos os Níveis
+                        </button>
+                        <button onclick="setDifficulty('easy')" id="diff-easy" class="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-slate-100 transition-all">
+                            <i class="fa-solid fa-child-reaching mr-2 text-emerald-400"></i>Fácil (Fund. I)
+                        </button>
+                        <button onclick="setDifficulty('medium')" id="diff-medium" class="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-slate-100 transition-all">
+                            <i class="fa-solid fa-user-graduate mr-2 text-amber-400"></i>Médio (Fund. II)
+                        </button>
+                        <button onclick="setDifficulty('hard')" id="diff-hard" class="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-slate-100 transition-all">
+                            <i class="fa-solid fa-atom mr-2 text-rose-400"></i>Difícil (Ensino Médio)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Categorias de Matéria -->
+                <div>
+                    <p class="text-[10px] text-slate-400 uppercase tracking-widest font-bold mb-2">Categorias / Disciplinas</p>
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button onclick="setCategory('all')" id="cat-all" class="px-3 py-2 rounded-xl text-xs font-bold border border-indigo-500/30 bg-indigo-500/10 text-indigo-300 transition-all text-center">
+                            Todas
+                        </button>
+                        <button onclick="setCategory('matematica')" id="cat-matematica" class="px-3 py-2 rounded-xl text-xs font-bold border border-slate-800/60 bg-slate-950/25 text-slate-400 transition-all text-center hover:text-white">
+                            <i class="fa-solid fa-calculator mb-1 block"></i>Matemática
+                        </button>
+                        <button onclick="setCategory('ciencias')" id="cat-ciencias" class="px-3 py-2 rounded-xl text-xs font-bold border border-slate-800/60 bg-slate-950/25 text-slate-400 transition-all text-center hover:text-white">
+                            <i class="fa-solid fa-flask mb-1 block"></i>Ciências
+                        </button>
+                        <button onclick="setCategory('portugues')" id="cat-portugues" class="px-3 py-2 rounded-xl text-xs font-bold border border-slate-800/60 bg-slate-950/25 text-slate-400 transition-all text-center hover:text-white">
+                            <i class="fa-solid fa-book-open mb-1 block"></i>Português
+                        </button>
+                        <button onclick="setCategory('historia_geografia')" id="cat-historia_geografia" class="px-3 py-2 rounded-xl text-xs font-bold border border-slate-800/60 bg-slate-950/25 text-slate-400 transition-all text-center hover:text-white">
+                            <i class="fa-solid fa-earth-americas mb-1 block"></i>Hist. / Geo.
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Placar Mental Adaptativo -->
+            <div class="mt-2 pt-3 border-t border-slate-800">
+                <span class="text-[10px] text-slate-400 uppercase tracking-widest font-bold">Classificação Intelectual</span>
+                <div class="mt-2 bg-slate-950/50 p-3 rounded-2xl border border-slate-800 flex items-center gap-3">
+                    <div id="intellectIcon" class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-lg text-slate-400">
+                        <i class="fa-solid fa-brain"></i>
+                    </div>
+                    <div>
+                        <p id="intellectTitle" class="text-xs font-bold text-slate-300">Adulto Ferruado</p>
+                        <p id="intellectDesc" class="text-[10px] text-slate-500 mt-0.5">Acerte perguntas para elevar seu título intelectual.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-indigo-950/10 border border-indigo-500/10 p-2.5 rounded-xl text-center text-[11px] text-indigo-300/80">
+                <span id="filteredDeckCount">0</span> cartas encontradas sob os filtros aplicados.
+            </div>
+        </div>
+
+        <!-- Área Central de Jogo / Card de Questão (Direito) -->
+        <div class="lg:col-span-8 w-full flex flex-col items-center">
+            
+            <!-- Card de Questão com Perspective 3D -->
+            <div class="w-full max-w-xl aspect-[1.4/1] min-h-[380px] card-perspective cursor-pointer" id="quizCardWrapper">
+                <div id="cardInner" class="card-inner w-full h-full relative rounded-3xl shadow-2xl">
+                    
+                    <!-- FRENTE DA CARTA: Pergunta e Alternativas -->
+                    <div class="card-front w-full h-full bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950 p-5 md:p-6 rounded-3xl border-2 border-slate-800 flex flex-col justify-between overflow-hidden">
+                        <div class="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(99,102,241,0.08)_0%,transparent_75%)] pointer-events-none"></div>
+                        
+                        <!-- Cabeçalho da Carta -->
+                        <div class="flex justify-between items-center relative z-10">
+                            <div class="flex gap-2">
+                                <span id="cardCategory" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                                    Matemática
+                                </span>
+                                <span id="cardDifficulty" class="px-2.5 py-0.5 rounded-md text-[9px] font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                                    Fácil
+                                </span>
+                            </div>
+                            <div id="cardIcon" class="w-7 h-7 rounded-lg bg-slate-950/80 flex items-center justify-center text-xs text-indigo-400 border border-slate-800">
+                                <i class="fa-solid fa-calculator"></i>
+                            </div>
+                        </div>
+
+                        <!-- Pergunta Principal -->
+                        <div class="my-auto py-2 relative z-10">
+                            <p id="cardQuestion" class="text-base md:text-lg font-bold leading-relaxed text-slate-100">
+                                Clique em "Próxima Pergunta" abaixo para sortear o primeiro desafio acadêmico!
+                            </p>
+                        </div>
+
+                        <!-- Opções / Alternativas (Aparecem quando o jogo começa) -->
+                        <div id="optionsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-2 mt-2 relative z-10">
+                            <!-- Injetado dinamicamente -->
+                        </div>
+
+                        <!-- Instrução de Apoio -->
+                        <div class="mt-3 border-t border-slate-800/80 pt-2.5 flex justify-between items-center text-[9px] text-slate-500 font-bold uppercase tracking-widest">
+                            <span>Selecione uma alternativa para responder</span>
+                            <span class="text-indigo-400/80">Quizzes Acadêmicos</span>
+                        </div>
+                    </div>
+
+                    <!-- VERSO DA CARTA: Explicação Científica Completa -->
+                    <div id="cardBack" class="card-back w-full h-full bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950/90 p-5 md:p-6 rounded-3xl border-2 border-emerald-500/20 flex flex-col justify-between overflow-hidden">
+                        <div class="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(16,185,129,0.05)_0%,transparent_60%)] pointer-events-none"></div>
+                        
+                        <!-- Cabeçalho do Verso -->
+                        <div class="flex justify-between items-center">
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                                GABARITO & EXPLICAÇÃO
+                            </span>
+                            <button onclick="flipCardBack()" class="text-slate-400 hover:text-white transition-all text-xs flex items-center gap-1">
+                                <span>Voltar à pergunta</span>
+                                <i class="fa-solid fa-arrow-rotate-left"></i>
+                            </button>
+                        </div>
+
+                        <!-- Explicação da Resposta -->
+                        <div class="my-auto py-3">
+                            <div class="flex items-center gap-2 mb-2">
+                                <span class="w-5 h-5 rounded-full bg-emerald-500 text-slate-950 text-[10px] font-extrabold flex items-center justify-center">R</span>
+                                <p id="correctAnswerText" class="text-xs md:text-sm font-bold text-emerald-400">Resposta Correta</p>
+                            </div>
+                            <div class="bg-slate-950/60 p-3 rounded-2xl border border-slate-850/80">
+                                <p id="explanationText" class="text-xs md:text-sm text-slate-300 leading-relaxed font-medium">
+                                    Texto explicativo detalhando por que essa é a resposta correta e qual era a regra ensinada na escola.
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Rodapé do Verso -->
+                        <div class="border-t border-slate-850 pt-2.5 flex justify-between items-center text-[9px] text-slate-500 font-bold uppercase tracking-widest">
+                            <span>Sempre é tempo de aprender</span>
+                            <div class="flex gap-1 text-indigo-400">
+                                <i class="fa-solid fa-pencil"></i>
+                                <i class="fa-solid fa-ruler-combined"></i>
+                                <i class="fa-solid fa-square-root-variable"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Controles de Ação de Sorteio -->
+            <div class="w-full max-w-xl mt-5 flex gap-3">
+                <button onclick="flipCard()" class="bg-slate-900/80 hover:bg-slate-800 active:scale-95 text-slate-300 border border-slate-800 hover:border-slate-700 font-bold px-4 py-3.5 rounded-2xl transition-all flex items-center gap-2 text-xs" title="Inverter Carta">
+                    <i class="fa-solid fa-rotate text-sm"></i>
+                    <span>Ver Gabarito</span>
+                </button>
+                <button onclick="drawCard()" class="flex-1 bg-gradient-to-r from-indigo-500 via-sky-500 to-violet-600 hover:from-indigo-600 hover:to-violet-700 active:scale-95 text-white font-extrabold py-3.5 px-6 rounded-2xl shadow-xl shadow-indigo-500/10 transition-all flex items-center justify-center gap-2 text-xs">
+                    <i class="fa-solid fa-shuffle"></i>
+                    <span>Sortear Próxima Pergunta</span>
+                </button>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- Rodapé Minimalista -->
+    <footer class="relative z-10 w-full max-w-5xl mx-auto py-4 border-t border-slate-800 flex flex-col sm:flex-row justify-between items-center gap-3 text-[11px] text-slate-500 font-medium">
+        <div class="flex items-center gap-1.5">
+            <span>Desenvolvido para treinar o cérebro adulto com conteúdos escolares.</span>
+            <i class="fa-solid fa-brain text-indigo-400 animate-pulse"></i>
+        </div>
+        <div class="flex gap-4">
+            <span class="hover:text-slate-300 transition-colors">Modo Estudo Ativo</span>
+        </div>
+    </footer>
+
+    <!-- Banco de Dados das Perguntas (Embutido de Alta Qualidade) -->
+    <script>
+        const originalCards = [
+            // ================== MATEMÁTICA ==================
+            {
+                text: "Qual é o resultado correto da expressão: 4 + 4 x 4 - 4?",
+                options: ["A) 28", "B) 16", "C) 12", "D) 24"],
+                correct: 1, // B) 16
+                explanation: "Pela regra de precedência matemática (PEMDAS/BODMAS), a multiplicação deve ser realizada antes da adição e subtração. Portanto: 4 x 4 = 16. Depois, calculamos 4 + 16 - 4, que resulta em 16.",
+                category: "matematica",
+                categoryLabel: "Matemática",
+                difficulty: "easy",
+                difficultyLabel: "Fácil (Fund. I)",
+                icon: "fa-solid fa-calculator"
+            },
+            {
+                text: "Como chamamos um ângulo que mede exatamente 90 graus?",
+                options: ["A) Ângulo Agudo", "B) Ângulo Obtuso", "C) Ângulo Reto", "D) Ângulo Raso"],
+                correct: 2, // C) Ângulo Reto
+                explanation: "O ângulo de 90° é chamado de Ângulo Reto (formando um canto quadrado perfeito). Ângulos menores que 90° são agudos, maiores são obtusos, e de 180° são chamados rasos.",
+                category: "matematica",
+                categoryLabel: "Matemática",
+                difficulty: "easy",
+                difficultyLabel: "Fácil (Fund. I)",
+                icon: "fa-solid fa-shapes"
+            },
+            {
+                text: "Qual é o valor de x na equação: 3x - 9 = 21?",
+                options: ["A) x = 10", "B) x = 4", "C) x = 30", "D) x = 7"],
+                correct: 0, // A) x = 10
+                explanation: "Passamos o -9 para o outro lado somando: 3x = 21 + 9 => 3x = 30. Dividindo ambos os lados por 3, encontramos x = 10.",
+                category: "matematica",
+                categoryLabel: "Matemática",
+                difficulty: "medium",
+                difficultyLabel: "Médio (Fund. II)",
+                icon: "fa-solid fa-square-root-variable"
+            },
+            {
+                text: "O que diz o Teorema de Pitágoras para triângulos retângulos?",
+                options: [
+                    "A) A soma das áreas das bases é igual ao volume do cone",
+                    "B) O quadrado da hipotenusa é igual à soma dos quadrados dos catetos",
+                    "C) A soma dos ângulos internos de qualquer triângulo é 90 graus",
+                    "D) A hipotenusa é sempre igual à soma simples dos catetos"
+                ],
+                correct: 1, // B) O quadrado...
+                explanation: "O famoso teorema dita que, em qualquer triângulo retângulo, a relação a² = b² + c² é sempre verdadeira, sendo 'a' a hipotenusa (o lado oposto ao ângulo de 90°).",
+                category: "matematica",
+                categoryLabel: "Matemática",
+                difficulty: "medium",
+                difficultyLabel: "Médio (Fund. II)",
+                icon: "fa-solid fa-ruler-combined"
+            },
+            {
+                text: "Qual é o valor de Logaritmo de 100 na base 10 (log10 100)?",
+                options: ["A) 1", "B) 10", "C) 2", "D) 0.5"],
+                correct: 2, // C) 2
+                explanation: "O logaritmo faz a pergunta básica: '10 elevado a qual potência resulta em 100?'. Como 10² = 100, o resultado do logaritmo de 100 na base 10 é igual a 2.",
+                category: "matematica",
+                categoryLabel: "Matemática",
+                difficulty: "hard",
+                difficultyLabel: "Difícil (Ensino Médio)",
+                icon: "fa-solid fa-compass"
+            },
+
+            // ================== CIÊNCIAS & NATUREZA ==================
+            {
+                text: "Qual é o gás mais abundante presente na atmosfera terrestre?",
+                options: ["A) Oxigênio (O2)", "B) Dióxido de Carbono (CO2)", "C) Nitrogênio (N2)", "D) Hidrogênio (H2)"],
+                correct: 3, // O correto é C) Nitrogênio (N2), que no array é index 2! Cuidado ao mapear!
+                options: ["A) Oxigênio (O2)", "B) Dióxido de Carbono (CO2)", "C) Nitrogênio (N2)", "D) Hidrogênio (H2)"],
+                correct: 2, // C) Nitrogênio (N2)
+                explanation: "Diferente do que muitos adultos pensam, o Oxigênio constitui apenas cerca de 21% da atmosfera. O Nitrogênio é o gás mais abundante com aproximadamente 78% do volume de ar seco.",
+                category: "ciencias",
+                categoryLabel: "Ciências & Natureza",
+                difficulty: "easy",
+                difficultyLabel: "Fácil (Fund. I)",
+                icon: "fa-solid fa-wind"
+            },
+            {
+                text: "Qual das seguintes estruturas é responsável pela produção de energia (ATP) dentro das células?",
+                options: ["A) Complexo de Golgi", "B) Ribossomo", "C) Mitocôndria", "D) Lisossomo"],
+                correct: 2, // C) Mitocôndria
+                explanation: "A mitocôndria é conhecida como a 'usina de energia' da célula, sendo encarregada de realizar a respiração celular que converte glicose em ATP (energia celular utilizável).",
+                category: "ciencias",
+                categoryLabel: "Ciências & Natureza",
+                difficulty: "medium",
+                difficultyLabel: "Médio (Fund. II)",
+                icon: "fa-solid fa-dna"
+            },
+            {
+                text: "Qual destas é a Primeira Lei de Newton?",
+                options: [
+                    "A) Força é igual a massa vezes aceleração",
+                    "B) A toda ação há sempre uma reação igual e oposta",
+                    "C) Um corpo tende a permanecer em repouso ou MRU a menos que uma força externa atue sobre ele",
+                    "D) A gravidade atrai corpos em razão direta de suas massas"
+                ],
+                correct: 2, // C) Princípio da Inércia
+                explanation: "A Primeira Lei de Newton é o Princípio da Inércia. Ela estabelece que um corpo em repouso continuará em repouso e um corpo em movimento manterá sua velocidade constante, a menos que uma força mude esse estado.",
+                category: "ciencias",
+                categoryLabel: "Ciências & Natureza",
+                difficulty: "medium",
+                difficultyLabel: "Médio (Fund. II)",
+                icon: "fa-solid fa-apple-whole"
+            },
+            {
+                text: "Em uma tabela periódica, o que representa o número atômico de um elemento?",
+                options: [
+                    "A) A quantidade de nêutrons no núcleo",
+                    "B) O número de prótons contidos no núcleo de um átomo",
+                    "C) A soma de prótons e nêutrons",
+                    "D) A massa total do átomo em repouso"
+                ],
+                correct: 1, // B) O número de prótons...
+                explanation: "O Número Atômico (Z) define a identidade química de um elemento e corresponde exatamente à quantidade de prótons que se encontram no núcleo daquele átomo.",
+                category: "ciencias",
+                categoryLabel: "Ciências & Natureza",
+                difficulty: "hard",
+                difficultyLabel: "Difícil (Ensino Médio)",
+                icon: "fa-solid fa-circle-nodes"
+            },
+
+            // ================== PORTUGUÊS & LITERATURA ==================
+            {
+                text: "Na frase 'Comprei mais livros, mas não tive tempo de ler', qual a função gramatical de 'mas'?",
+                options: ["A) Advérbio de Intensidade", "B) Conjunção Adversativa", "C) Preposição Comparativa", "D) Pronome Demonstrativo"],
+                correct: 1, // B) Conjunção Adversativa
+                explanation: "'Mais' indica quantidade (intensidade/advérbio), enquanto 'mas' liga duas orações trazendo uma ideia de oposição ou contraste (conjunção adversativa).",
+                category: "portugues",
+                categoryLabel: "Português",
+                difficulty: "easy",
+                difficultyLabel: "Fácil (Fund. I)",
+                icon: "fa-solid fa-book"
+            },
+            {
+                text: "Qual palavra está grafada CORRETAMENTE quanto à ortografia?",
+                options: ["A) Excessão", "B) Ansioso", "C) Concurço", "D) Analisar (com Z: Analizar)"],
+                correct: 1, // B) Ansioso
+                explanation: "A grafia correta é 'Ansioso' (com S). A palavra 'Exceção' é escrita com ç, 'Concurso' com s, e 'Analisar' escreve-se com S (visto que vem de análise).",
+                category: "portugues",
+                categoryLabel: "Português",
+                difficulty: "medium",
+                difficultyLabel: "Médio (Fund. II)",
+                icon: "fa-solid fa-pen-nib"
+            },
+            {
+                text: "O que caracteriza a figura de linguagem conhecida como Metonímia?",
+                options: [
+                    "A) Uma comparação explícita usando conectivo (ex: 'forte como um leão')",
+                    "B) A substituição de uma palavra por outra por haver uma proximidade de sentido (ex: 'ler Shakespeare' em vez de 'ler a obra')",
+                    "C) Um exagero proposital para causar impacto (ex: 'morrendo de rir')",
+                    "D) Atribuir características humanas a seres inanimados"
+                ],
+                correct: 1, // B) A substituição de uma palavra...
+                explanation: "A Metonímia é a substituição lógica de termos (o autor pelo livro, a marca pelo produto, a parte pelo todo). Dizer 'Comi dois pratos' quer dizer que comeu a comida do prato, clássico caso de metonímia.",
+                category: "portugues",
+                categoryLabel: "Português",
+                difficulty: "hard",
+                difficultyLabel: "Difícil (Ensino Médio)",
+                icon: "fa-solid fa-feather"
+            },
+
+            // ================== HISTÓRIA & GEOGRAFIA ==================
+            {
+                text: "Qual é a capital federal da Austrália?",
+                options: ["A) Sydney", "B) Melbourne", "C) Camberra", "D) Brisbane"],
+                correct: 2, // C) Camberra
+                explanation: "Sydney e Melbourne são as maiores e mais famosas cidades australianas, mas, para encerrar a disputa histórica entre ambas, escolheu-se construir Camberra para ser a capital oficial.",
+                category: "historia_geografia",
+                categoryLabel: "Hist. / Geo.",
+                difficulty: "easy",
+                difficultyLabel: "Fácil (Fund. I)",
+                icon: "fa-solid fa-earth-oceania"
+            },
+            {
+                text: "Em que ano ocorreu a Proclamação da República do Brasil?",
+                options: ["A) 1500", "B) 1822", "C) 1889", "D) 1930"],
+                correct: 2, // C) 1889
+                explanation: "O Brasil proclamou sua República em 15 de novembro de 1889, liderada pelo Marechal Deodoro da Fonseca. Em 1822 ocorreu a Independência do Brasil.",
+                category: "historia_geografia",
+                categoryLabel: "Hist. / Geo.",
+                difficulty: "medium",
+                difficultyLabel: "Médio (Fund. II)",
+                icon: "fa-solid fa-landmark"
+            },
+            {
+                text: "O que representou a chamada Guerra Fria?",
+                options: [
+                    "A) Um conflito armado direto nas geleiras da Sibéria entre EUA e URSS",
+                    "B) Disputa ideológica, política e tecnológica sem conflito militar direto direto entre EUA e URSS",
+                    "C) A revolta dos marinheiros na Primeira Guerra Mundial",
+                    "D) Um tratado de paz comercial entre nações europeias pós-guerra"
+                ],
+                correct: 1, // B) Disputa ideológica...
+                explanation: "A Guerra Fria foi um período de tensões políticas, econômicas e de corrida espacial/armamentista de 1947 a 1991, sem um confronto direto militar em larga escala entre as superpotências EUA e União Soviética.",
+                category: "historia_geografia",
+                categoryLabel: "Hist. / Geo.",
+                difficulty: "hard",
+                difficultyLabel: "Difícil (Ensino Médio)",
+                icon: "fa-solid fa-shield-halved"
+            },
+            {
+                text: "Qual dessas camadas da Terra é a parte mais externa e fina onde nós vivemos?",
+                options: ["A) Núcleo Externo", "B) Manto Superior", "C) Crosta Terrestre", "D) Litosfera Profunda"],
+                correct: 2, // C) Crosta Terrestre
+                explanation: "A Crosta Terrestre é a camada externa rochosa e sólida do planeta. Ela é extremamente fina comparada às outras camadas profundas como o manto e o núcleo de ferro derretido.",
+                category: "historia_geografia",
+                categoryLabel: "Hist. / Geo.",
+                difficulty: "easy",
+                difficultyLabel: "Fácil (Fund. I)",
+                icon: "fa-solid fa-mountain"
+            }
+        ];
+
+        // Estado do Jogo
+        let activeCards = [...originalCards];
+        let playedCards = [];
+        let currentCard = null;
+        let selectedCategory = 'all';
+        let selectedDifficulty = 'all';
+        let questionAnswered = false;
+
+        // Estatísticas carregadas do localStorage ou zeradas
+        let hits = parseInt(localStorage.getItem('adult_quiz_hits')) || 0;
+        let misses = parseInt(localStorage.getItem('adult_quiz_misses')) || 0;
+
+        // Elementos de UI
+        const cardInner = document.getElementById('cardInner');
+        const cardBack = document.getElementById('cardBack');
+        const cardQuestion = document.getElementById('cardQuestion');
+        const cardCategory = document.getElementById('cardCategory');
+        const cardDifficulty = document.getElementById('cardDifficulty');
+        const cardIcon = document.getElementById('cardIcon');
+        const optionsContainer = document.getElementById('optionsContainer');
+        const correctAnswerText = document.getElementById('correctAnswerText');
+        const explanationText = document.getElementById('explanationText');
+        const filteredDeckCount = document.getElementById('filteredDeckCount');
+
+        const scoreHitsEl = document.getElementById('scoreHits');
+        const scoreMissesEl = document.getElementById('scoreMisses');
+        const scorePercentEl = document.getElementById('scorePercent');
+
+        const intellectIcon = document.getElementById('intellectIcon');
+        const intellectTitle = document.getElementById('intellectTitle');
+        const intellectDesc = document.getElementById('intellectDesc');
+
+        // Configuração do Canvas (Lousa Científica flutuante)
+        const canvas = document.getElementById('mathCanvas');
+        const ctx = canvas.getContext('2d');
+        let symbols = [];
+        let particles = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        const symbolsArray = ['x', 'y', 'z', '+', '-', '=', 'π', 'Δ', '√', 'a²', 'b³', 'H2O', 'CO2', '1', '0', 'e=mc²'];
+
+        class AcademicSymbol {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.text = symbolsArray[Math.floor(Math.random() * symbolsArray.length)];
+                this.fontSize = Math.random() * 14 + 10;
+                this.speedX = (Math.random() - 0.5) * 0.4;
+                this.speedY = (Math.random() - 0.5) * 0.3;
+                this.opacity = Math.random() * 0.15 + 0.05;
+            }
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                // Reposicionamento ao sair das bordas
+                if (this.x < 0) this.x = canvas.width;
+                if (this.x > canvas.width) this.x = 0;
+                if (this.y < 0) this.y = canvas.height;
+                if (this.y > canvas.height) this.y = 0;
+            }
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.opacity;
+                ctx.fillStyle = '#6366f1'; // Indigo clássico acadêmico
+                ctx.font = `${this.fontSize}px 'Fira Code', monospace`;
+                ctx.fillText(this.text, this.x, this.y);
+                ctx.restore();
+            }
+        }
+
+        // Fagulhas e Estrelas geradas nos acertos ou cliques
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.size = Math.random() * 5 + 3;
+                this.speedX = (Math.random() - 0.5) * 6;
+                this.speedY = (Math.random() - 0.5) * 6;
+                this.opacity = 1;
+                this.color = color;
+                this.decay = Math.random() * 0.02 + 0.015;
+            }
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                this.opacity -= this.decay;
+            }
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, this.opacity);
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        // Criar os símbolos flutuantes iniciais do cenário
+        for (let i = 0; i < 40; i++) {
+            symbols.push(new AcademicSymbol());
+        }
+
+        function triggerBurst(x, y, type) {
+            const color = type === 'success' ? '#10b981' : '#ef4444'; // verde ou vermelho
+            for (let i = 0; i < 25; i++) {
+                particles.push(new Particle(x, y, color));
+            }
+        }
+
+        // Loop de Renderização do Canvas
+        function animateCanvas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Desenhar os símbolos de lousa
+            symbols.forEach(sym => {
+                sym.update();
+                sym.draw();
+            });
+
+            // Desenhar/atualizar as partículas de feedback
+            for (let i = particles.length - 1; i >= 0; i--) {
+                particles[i].update();
+                particles[i].draw();
+                if (particles[i].opacity <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+
+            requestAnimationFrame(animateCanvas);
+        }
+        animateCanvas();
+
+        // Sintetizador Web Audio API para feedbacks sonoros incríveis
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSound(type) {
+            try {
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === 'success') {
+                    // Acorde feliz ascendente
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(523.25, audioCtx.currentTime); // C5
+                    osc.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.1); // E5
+                    osc.frequency.setValueAtTime(783.99, audioCtx.currentTime + 0.2); // G5
+                    gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.35);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.35);
+                } else if (type === 'error') {
+                    // Som focado e descendente
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(220, audioCtx.currentTime); // A3
+                    osc.frequency.exponentialRampToValueAtTime(110, audioCtx.currentTime + 0.25);
+                    gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.25);
+                } else if (type === 'flip') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(350, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(700, audioCtx.currentTime + 0.12);
+                    gain.gain.setValueAtTime(0.04, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.12);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.12);
+                }
+            } catch (e) {
+                console.log("Audio API não pôde iniciar automaticamente devido às permissões do navegador.");
+            }
+        }
+
+        // ================= SISTEMA DE FILTROS DO JOGO =================
+        function setCategory(cat) {
+            playSound('flip');
+            selectedCategory = cat;
+            
+            const categories = ['all', 'matematica', 'ciencias', 'portugues', 'historia_geografia'];
+            categories.forEach(c => {
+                const btn = document.getElementById(`cat-${c}`);
+                if (c === cat) {
+                    btn.className = "px-3 py-2 rounded-xl text-xs font-bold border border-indigo-500/30 bg-indigo-500/15 text-indigo-300 transition-all text-center";
+                } else {
+                    btn.className = "px-3 py-2 rounded-xl text-xs font-bold border border-slate-800/60 bg-slate-950/25 text-slate-400 transition-all text-center hover:text-white";
+                }
+            });
+            updateDeck();
+        }
+
+        function setDifficulty(diff) {
+            playSound('flip');
+            selectedDifficulty = diff;
+
+            const difficulties = ['all', 'easy', 'medium', 'hard'];
+            difficulties.forEach(d => {
+                const btn = document.getElementById(`diff-${d}`);
+                if (d === diff) {
+                    btn.className = "w-full text-left px-3 py-2 rounded-xl text-xs font-semibold transition-all bg-gradient-to-r from-indigo-500 to-indigo-600 text-white shadow-md";
+                } else {
+                    btn.className = "w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-slate-100 transition-all";
+                }
+            });
+            updateDeck();
+        }
+
+        function updateDeck() {
+            activeCards = originalCards.filter(card => {
+                const matchCat = (selectedCategory === 'all' || card.category === selectedCategory);
+                const matchDiff = (selectedDifficulty === 'all' || card.difficulty === selectedDifficulty);
+                const notPlayed = !playedCards.includes(card.text);
+                return matchCat && matchDiff && notPlayed;
+            });
+
+            filteredDeckCount.innerText = activeCards.length;
+        }
+
+        // ================= SISTEMA DE JOGO & CARDS =================
+        function drawCard() {
+            updateDeck();
+            
+            if (activeCards.length === 0) {
+                // Se zerou todas as cartas dos filtros, limpa o log para que voltem a aparecer
+                playedCards = [];
+                updateDeck();
+            }
+
+            if (activeCards.length === 0) {
+                cardQuestion.innerText = "Nenhuma questão encontrada com esses filtros. Mude os filtros ao lado!";
+                optionsContainer.innerHTML = '';
+                return;
+            }
+
+            // Seleciona um card aleatório do deck filtrado
+            const randomIndex = Math.floor(Math.random() * activeCards.length);
+            currentCard = activeCards[randomIndex];
+            questionAnswered = false;
+
+            // Retorna o card para a face frontal antes de carregar o novo texto
+            cardInner.classList.remove('card-flipped');
+
+            setTimeout(() => {
+                // Configura as tags de categoria e dificuldade na frente
+                cardCategory.innerText = currentCard.categoryLabel;
+                cardDifficulty.innerText = currentCard.difficultyLabel;
+                cardQuestion.innerText = currentCard.text;
+                cardIcon.innerHTML = `<i class="${currentCard.icon}"></i>`;
+
+                // Renderiza as alternativas de múltipla escolha
+                optionsContainer.innerHTML = '';
+                currentCard.options.forEach((opt, idx) => {
+                    const optBtn = document.createElement('button');
+                    optBtn.className = "w-full text-left px-4 py-2.5 rounded-2xl bg-slate-950/40 border border-slate-800 hover:border-indigo-500/50 hover:bg-slate-900/40 text-xs font-medium text-slate-300 transition-all duration-200 flex items-center justify-between";
+                    optBtn.innerHTML = `<span>${opt}</span><i class="fa-solid fa-circle-question text-slate-600"></i>`;
+                    optBtn.onclick = (e) => selectOption(idx, optBtn, e);
+                    optionsContainer.appendChild(optBtn);
+                });
+
+                // Prepara o verso com a explicação certa
+                correctAnswerText.innerText = currentCard.options[currentCard.correct];
+                explanationText.innerText = currentCard.explanation;
+
+                // Salva que o card foi jogado
+                playedCards.push(currentCard.text);
+                updateDeck();
+                
+                playSound('flip');
+            }, 150);
+        }
+
+        // Trata a seleção da alternativa
+        function selectOption(index, element, event) {
+            if (questionAnswered) return; // Evita responder de novo a mesma carta
+            questionAnswered = true;
+
+            const rect = element.getBoundingClientRect();
+            const clickX = rect.left + rect.width / 2;
+            const clickY = rect.top + rect.height / 2;
+
+            // Desativa hover das alternativas não escolhidas
+            const children = optionsContainer.children;
+            for (let i = 0; i < children.length; i++) {
+                children[i].classList.remove('hover:border-indigo-500/50', 'hover:bg-slate-900/40');
+                if (i !== currentCard.correct) {
+                    children[i].classList.add('opacity-40');
+                }
+            }
+
+            // Verifica se está correto
+            if (index === currentCard.correct) {
+                // Sucesso
+                element.className = "w-full text-left px-4 py-2.5 rounded-2xl bg-emerald-950/30 border-2 border-emerald-500 text-xs font-bold text-emerald-200 transition-all flex items-center justify-between";
+                element.innerHTML = `<span>${currentCard.options[index]}</span><i class="fa-solid fa-circle-check text-emerald-400 text-sm"></i>`;
+                hits++;
+                playSound('success');
+                triggerBurst(clickX, clickY, 'success');
+            } else {
+                // Erro
+                element.className = "w-full text-left px-4 py-2.5 rounded-2xl bg-rose-950/30 border-2 border-rose-500 text-xs font-bold text-rose-200 transition-all flex items-center justify-between";
+                element.innerHTML = `<span>${currentCard.options[index]}</span><i class="fa-solid fa-circle-xmark text-rose-400 text-sm"></i>`;
+                
+                // Mostrar qual era a correta de leve
+                children[currentCard.correct].className = "w-full text-left px-4 py-2.5 rounded-2xl bg-emerald-950/20 border border-emerald-500/50 text-xs font-medium text-emerald-300 transition-all flex items-center justify-between";
+                
+                misses++;
+                playSound('error');
+                triggerBurst(clickX, clickY, 'error');
+            }
+
+            // Salva dados e atualiza HUD
+            localStorage.setItem('adult_quiz_hits', hits);
+            localStorage.setItem('adult_quiz_misses', misses);
+            updateHUD();
+
+            // Virar a carta automaticamente após 1.6 segundos para mostrar a explicação
+            setTimeout(() => {
+                cardInner.classList.add('card-flipped');
+                playSound('flip');
+            }, 1600);
+        }
+
+        // Virar cartas manualmente pelos botões
+        function flipCard() {
+            if (!currentCard) return;
+            playSound('flip');
+            cardInner.classList.toggle('card-flipped');
+        }
+
+        function flipCardBack() {
+            playSound('flip');
+            cardInner.classList.remove('card-flipped');
+        }
+
+        // Reseta as Estatísticas
+        function resetStats() {
+            playSound('flip');
+            hits = 0;
+            misses = 0;
+            localStorage.setItem('adult_quiz_hits', 0);
+            localStorage.setItem('adult_quiz_misses', 0);
+            playedCards = [];
+            updateHUD();
+            resetInitialScreen();
+        }
+
+        function resetInitialScreen() {
+            cardInner.classList.remove('card-flipped');
+            cardQuestion.innerText = "Clique em \"Próxima Pergunta\" abaixo para sortear o primeiro desafio acadêmico!";
+            optionsContainer.innerHTML = '';
+            cardCategory.innerText = "Preparando";
+            cardDifficulty.innerText = "Ativo";
+            cardIcon.innerHTML = `<i class="fa-solid fa-graduation-cap"></i>`;
+            currentCard = null;
+            updateDeck();
+        }
+
+        // Atualiza elementos estatísticos na UI
+        function updateHUD() {
+            scoreHitsEl.innerText = hits;
+            scoreMissesEl.innerText = misses;
+            
+            const total = hits + misses;
+            const percent = total > 0 ? Math.round((hits / total) * 100) : 0;
+            scorePercentEl.innerText = `${percent}%`;
+
+            // Lógica de Inteligência / Rank do Usuário
+            let title = "Adulto Enferrujado 🧠💨";
+            let desc = "Você esqueceu grande parte das aulas de biologia e matemática.";
+            let iconClass = "fa-solid fa-face-grimace text-slate-400";
+
+            if (total >= 3) {
+                if (percent < 40) {
+                    title = "Reprovado no Provão 📉";
+                    desc = "É bom dar uma lida nas teorias básicas urgentemente.";
+                    iconClass = "fa-solid fa-circle-exclamation text-rose-400";
+                } else if (percent >= 40 && percent < 70) {
+                    title = "Sobrevivente do EM 🎒";
+                    desc = "Você lembra das regras essenciais, mas patina nas avançadas.";
+                    iconClass = "fa-solid fa-book text-amber-400";
+                } else if (percent >= 70 && percent < 90) {
+                    title = "Vestibulando Dedicado 🎓";
+                    desc = "Ótima memória ativa! Passaria com méritos na faculdade.";
+                    iconClass = "fa-solid fa-user-graduate text-emerald-400";
+                } else {
+                    title = "Gênio da Lousa Negra 🧠⚡";
+                    desc = "Você tem a mente mais afiada que a maioria dos jovens estudantes!";
+                    iconClass = "fa-solid fa-brain text-indigo-400 animate-pulse";
+                }
+            }
+
+            intellectTitle.innerText = title;
+            intellectDesc.innerText = desc;
+            intellectIcon.innerHTML = `<i class="${iconClass}"></i>`;
+        }
+
+        // Inicialização
+        updateHUD();
+        updateDeck();
+    </script>
+</body>
+</html>
+```
+eof
+
+O quiz **"De Volta à Escola"** está totalmente montado, contendo recursos visuais robustos criados com **HTML5 Canvas** e design responsivo premium.
+
+### 📚 Principais Características Criadas:
+1. **Lousa Virtual Interativa (Canvas):** O plano de fundo simula partículas de cálculos flutuantes, fórmulas matemáticas e conceitos acadêmicos reais. Acertar ou errar as perguntas gera explosões festivas customizadas com cores adequadas no local da tela.
+2. **Questões Clássicas Esquecidas pelos Adultos:** Uma coletânea de perguntas desafiadoras com múltiplas escolhas sobre ordem de operações matemáticas, Primeira Lei de Newton, metonímia em português, capital da Austrália e muito mais.
+3. **Explicação Detalhada (Gabarito Dinâmico):** Ao responder uma alternativa, a carta gira em 3D, revelando o gabarito oficial com um texto que explica o porquê daquela regra acadêmica que os adultos costumam esquecer.
+4. **Áudio Synthesizer Ativo:** O som de virada de cartas, sucesso e erro é sintetizado dinamicamente via navegador para maior imersão sem a necessidade de pacotes externos.
